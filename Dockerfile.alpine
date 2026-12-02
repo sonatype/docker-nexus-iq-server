@@ -18,11 +18,11 @@
 FROM sonatype.repo.sonatype.app/docker-all/alpine:3 AS builder
 ARG TEMP="/tmp/work"
 # Build parameters
-ARG IQ_SERVER_VERSION=1.209.4-03
+ARG IQ_SERVER_VERSION=1.210.0-04
 # Where the server bundle is downloaded from. The release candidate validation builds from
 # https://download-staging.sonatype.com/clm/server before the bundle is released.
 ARG IQ_SERVER_DOWNLOAD_URL=https://download.sonatype.com/clm/server
-ARG IQ_SERVER_SHA256=2d741589fdc42245ca77691dde467b354f2cf78ec5261f504093bb7e176b83c1
+ARG IQ_SERVER_SHA256=31b540a034dbb5ce15f70cf5fe5d120efc2af2ce1729834942c82346cf2dad47
 ARG SONATYPE_WORK="/sonatype-work"
 
 # hadolint ignore=DL3018
@@ -49,7 +49,7 @@ RUN sha256sum -c nexus-iq-server.tar.gz.sha256 \
 # hadolint ignore=DL3026
 FROM sonatype.repo.sonatype.app/docker-all/alpine:3
 
-ARG IQ_SERVER_VERSION=1.209.4-03
+ARG IQ_SERVER_VERSION=1.210.0-04
 ARG IQ_HOME="/opt/sonatype/nexus-iq-server"
 ARG SONATYPE_WORK="/sonatype-work"
 ARG CONFIG_HOME="/etc/nexus-iq-server"
@@ -62,7 +62,7 @@ LABEL name="Nexus IQ Server image" \
   maintainer="Sonatype <support@sonatype.com>" \
   vendor=Sonatype \
   version="${IQ_SERVER_VERSION}" \
-  release="1.209.4" \
+  release="1.210.0" \
   url="https://www.sonatype.com" \
   summary="The Nexus IQ Server" \
   description="Nexus IQ Server is a policy engine powered by precise intelligence on open source components. \
