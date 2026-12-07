@@ -44,7 +44,14 @@ RUN echo "${IQ_SERVER_SHA256} nexus-iq-server.tar.gz" > nexus-iq-server.tar.gz.s
 
 RUN sha256sum -c nexus-iq-server.tar.gz.sha256 \
     && tar -xvf nexus-iq-server.tar.gz \
-    && mv nexus-iq-server-${IQ_SERVER_VERSION}-linux-* nexus-iq-server
+    && mv nexus-iq-server-${IQ_SERVER_VERSION}-linux-* nexus-iq-server \
+    # CLM-74895 (follow-up to CLM-49768): drop jrt-fs.jar, the JDK-internal jrt: FileSystemProvider
+    # jar from the bundle's jlinked runtime. It has no published coordinate, so IQ flags it
+    # Component-Unknown on its file hash, and a waiver breaks on every JDK patch bump. On JDK 9+ the
+    # jrt: provider is built into java.base, so the jar is not needed. The second find fails the
+    # build if a copy remains anywhere in the bundle (e.g. a JDK bump moves it).
+    && find nexus-iq-server -name jrt-fs.jar -delete \
+    && [ -z "$(find nexus-iq-server -name jrt-fs.jar)" ]
 
 # Build openssh 10.4p1 from upstream source to pick up the fix for CVE-2026-60002 (and
 # CVE-2026-59999, CVE-2026-60000, CVE-2023-51767). Red Hat's UBI9 openssh package

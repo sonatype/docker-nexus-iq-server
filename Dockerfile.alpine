@@ -44,7 +44,14 @@ RUN echo "${IQ_SERVER_SHA256} nexus-iq-server.tar.gz" > nexus-iq-server.tar.gz.s
 
 RUN sha256sum -c nexus-iq-server.tar.gz.sha256 \
     && tar -xvf nexus-iq-server.tar.gz \
-    && mv nexus-iq-server-${IQ_SERVER_VERSION}-linux_musl-* nexus-iq-server
+    && mv nexus-iq-server-${IQ_SERVER_VERSION}-linux_musl-* nexus-iq-server \
+    # CLM-74895 (follow-up to CLM-49768): drop jrt-fs.jar, the JDK-internal jrt: FileSystemProvider
+    # jar from the bundle's jlinked runtime. It has no published coordinate, so IQ flags it
+    # Component-Unknown on its file hash, and a waiver breaks on every JDK patch bump. On JDK 9+ the
+    # jrt: provider is built into java.base, so the jar is not needed. The second find fails the
+    # build if a copy remains anywhere in the bundle (e.g. a JDK bump moves it).
+    && find nexus-iq-server -name jrt-fs.jar -delete \
+    && [ -z "$(find nexus-iq-server -name jrt-fs.jar)" ]
 
 # hadolint ignore=DL3026
 FROM sonatype.repo.sonatype.app/docker-all/alpine:3
