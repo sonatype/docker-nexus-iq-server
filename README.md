@@ -194,8 +194,9 @@ To build a docker image from the Dockerfile you can use this command:
 The following optional variables can be used when building the image:
 
 - IQ_SERVER_VERSION: Version of Nexus IQ Server
-- IQ_SERVER_DOWNLOAD_URL: Base URL the IQ Server archive is downloaded from, without a trailing slash (default `https://download.sonatype.com/clm/server`). An archive from another location needs the matching `IQ_SERVER_SHA256`.
-- IQ_SERVER_SHA256: Check hash matches the downloaded IQ Server archive or else fail build. Required if `IQ_SERVER_VERSION` is provided.
+- IQ_SERVER_DOWNLOAD_URL: Base URL the IQ Server archive is downloaded from, without a trailing slash (default `https://download.sonatype.com/clm/server`). An archive from another location needs the matching checksum.
+- IQ_SERVER_SHA256_X86_64 and IQ_SERVER_SHA256_AARCH: Hashes the downloaded IQ Server archive must match, or the build fails (`Dockerfile` and `Dockerfile.slim`). Required if `IQ_SERVER_VERSION` is provided.
+- IQ_SERVER_SHA256: The same check for `Dockerfile.rh` and `Dockerfile.alpine`, which fetch a single x86_64 archive.
 - SONATYPE_WORK: Path to Nexus IQ Server working directory where variable data is stored
 - LOGS_HOME: Path to Nexus IQ Server directory where logs are stored
 - GID: GID of the user group used when running the image
@@ -218,12 +219,54 @@ take note that different versions of the image provide different package manager
 
 ## Testing the Dockerfile
 
-We are using `rspec` as test framework. `serverspec` provides a docker backend (see the method `set` in the test code)
- to run the tests inside the docker container, and abstracts away the difference between distributions in the tests
- (e.g. yum, apt,...).
+Images are validated with [goss](https://github.com/goss-org/goss), run inside a `docker build` against the
+already-built image by `Dockerfile.test`. This is the same check the CI pipeline runs. You need Docker with buildx.
 
-    rspec [--backtrace] spec/Dockerfile_spec.rb
-    
+Build a variant, then validate it:
+
+    docker build -f Dockerfile -t nexus-iq-server:dev .
+
+    docker build -f Dockerfile.test \
+        --build-arg BASE_IMAGE=nexus-iq-server:dev \
+        --build-arg GOSSFILE=goss.yaml \
+        --target test-results --output type=local,dest=build/test-results .
+
+Pick the suite that matches the Dockerfile you built:
+
+| Dockerfile                          | `GOSSFILE`        |
+| ----------------------------------- | ----------------- |
+| `Dockerfile`, `Dockerfile.slim`     | `goss.yaml`       |
+| `Dockerfile.rh`                     | `goss.rh.yaml`    |
+| `Dockerfile.alpine`                 | `goss.alpine.yaml` |
+
+`goss.common.yaml` is imported by all of them and is not run directly. `goss_wait.yaml` is the readiness gate that
+waits for IQ Server to start. Allow roughly 20-30 seconds for readiness on a warm cache; a cold build also downloads
+the IQ Server bundle.
+
+**Pass or fail.** By default a failing check fails the `docker build` and the JUnit report is printed to the build log.
+With `--build-arg CI=true` (what the pipeline uses) the build always exits 0 so the results are exported and the JUnit
+report decides.
+
+**Results.** `build/test-results` receives `goss-results.xml` (JUnit), `readiness.log` (readiness retries, plus the
+healthcheck body on failure), `exit-code`, and `readiness-results.xml` if the readiness gate fails.
+
+**Build args for `Dockerfile.test`:**
+
+- `GOSSFILE`: suite to run (see above).
+- `READY_TIMEOUT` / `READY_SLEEP`: readiness window and poll interval (defaults `300s` / `5s`). Shorten them while iterating.
+- `CACHEBUST`: set to any new value to force the tests to re-run; otherwise BuildKit may serve a cached result.
+- `GOSS_IMAGE`: the goss image to copy the binary from. The default is pinned and pulled through a Sonatype-internal
+  proxy; external contributors should override it with an image they can pull.
+
+**Editing the suites.** The import key is `gossfile`, not `goss`. goss silently ignores unknown top-level keys, so a
+typo drops every imported check without an error. Use `goss render` and compare the check count to confirm a suite
+still loads what you expect.
+
+**Apple Silicon.** `Dockerfile.rh` and `Dockerfile.alpine` download x86_64 archives. On an arm64 machine, build them
+with `--platform linux/amd64`, otherwise the build succeeds but the image contains x86_64 binaries.
+
+**Linting.** Run [hadolint](https://github.com/hadolint/hadolint) on the Dockerfiles you changed.
+
 ## Alternative Slim Docker Image
 
 The default Dockerfile includes:
