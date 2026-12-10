@@ -229,8 +229,13 @@ RUN echo "if ! id -un >/dev/null 2>&1; then echo \"iqserver:x:\$(id -u):\$(id -g
 
 WORKDIR ${IQ_HOME}
 
-# enabling back support for SHA1 signed certificates
-RUN update-crypto-policies --set DEFAULT:SHA1
+# Crypto policy for the OpenSSL-based tools (git over HTTPS, curl):
+# - SHA1: accept SHA1-signed certificates from legacy SCM servers.
+# - PQ: add the hybrid post-quantum ML-KEM groups (X25519MLKEM768 first), which RHEL 9
+#   DEFAULT leaves out, ahead of the classical groups. Servers without ML-KEM still
+#   negotiate a classical group (CLM-75307). README "Post-quantum key exchange" covers
+#   turning it off.
+RUN update-crypto-policies --set DEFAULT:SHA1:PQ
 
 # Remove packages not needed at runtime to reduce vulnerability surface
 # microdnf remove handles dependency resolution for the bulk of removals:

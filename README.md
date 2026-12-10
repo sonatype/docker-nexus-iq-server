@@ -125,6 +125,30 @@ docker exec nexus-iq-server sed -i 's/java/java \${JAVA_OPTS}/g' /opt/sonatype/n
 docker restart nexus-iq-server
 ```
 
+## Post-quantum key exchange
+
+IQ Server runs the native `git` binary for source control work, and over HTTPS git uses the image's OpenSSL, not Java.
+The UBI, slim and Red Hat images set the system crypto policy to `DEFAULT:SHA1:PQ`, so git and curl offer the hybrid
+post-quantum group `X25519MLKEM768` first. Servers that don't support it negotiate a classical group as before. The
+Alpine image's OpenSSL offers it by default.
+
+The hybrid offer makes the TLS ClientHello larger, and some TLS-inspecting proxies and firewalls reject it. If git
+connections fail through such a proxy, turn the post-quantum offer off without rebuilding the image. Copy the image's
+OpenSSL policy, drop the ML-KEM groups (everything up to the first `/` on the `Groups` line), and mount the result
+back read-only:
+
+    docker run --rm --entrypoint cat sonatype/nexus-iq-server \
+      /etc/crypto-policies/back-ends/opensslcnf.config \
+      | sed -E 's#^Groups = [^/]*/#Groups = #' > opensslcnf.config
+
+    docker run -d -p 8070:8070 -p 8071:8071 --name nexus-iq-server \
+      -v $(pwd)/opensslcnf.config:/etc/crypto-policies/back-ends/opensslcnf.config:ro \
+      sonatype/nexus-iq-server
+
+To build an image without it, change `DEFAULT:SHA1:PQ` back to `DEFAULT:SHA1` in the Dockerfile. IQ Server's own
+outbound HTTPS runs on Java instead; to turn post-quantum off there, add
+`-Djdk.tls.namedGroups=x25519,secp256r1,secp384r1` to `JAVA_OPTS`.
+
 ## Persistent Data
 
 There are two general approaches to handling persistent storage requirements
