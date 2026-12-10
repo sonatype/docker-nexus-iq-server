@@ -224,9 +224,10 @@ WORKDIR ${IQ_HOME}
 
 # Crypto policy for the OpenSSL-based tools (git over HTTPS, curl):
 # - SHA1: accept SHA1-signed certificates from legacy SCM servers.
-# - PQ: offer hybrid post-quantum key exchange (X25519MLKEM768) ahead of the classical
-#   groups, which RHEL 9 DEFAULT leaves out. Servers without ML-KEM still negotiate a
-#   classical group (CLM-75307).
+# - PQ: add the hybrid post-quantum ML-KEM groups (X25519MLKEM768 first), which RHEL 9
+#   DEFAULT leaves out, ahead of the classical groups. Servers without ML-KEM still
+#   negotiate a classical group (CLM-75307). README "Post-quantum key exchange" covers
+#   turning it off.
 RUN update-crypto-policies --set DEFAULT:SHA1:PQ
 
 # Remove packages not needed at runtime to reduce vulnerability surface
