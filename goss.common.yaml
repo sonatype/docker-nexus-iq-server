@@ -37,6 +37,10 @@ addr:
     timeout: 5000
 
 file:
+  # CLM-74895: jrt-fs.jar has no coordinate, so IQ flags it Component-Unknown on its hash.
+  /opt/sonatype/nexus-iq-server/lib/jrt-fs.jar:
+    title: jrt-fs-jar-absent
+    exists: false
   # --- logs -----------------------------------------------------------------
   /var/log/nexus-iq-server:
     title: log-directory
