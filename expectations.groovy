@@ -42,6 +42,11 @@ def containerExpectations() {
     // future refactor cannot silently strip either.
     new Expectation('etc-passwd-group-writable', 'stat', '-c "%a %G" /etc/passwd', '664 root'),
     new Expectation('start-script-has-passwd-fixup', 'grep', '-c "iqserver:" /opt/sonatype/nexus-iq-server/start.sh', '1'),
+    // Crypto policy (CLM-75307), the same checks as goss.yaml: this is what Jenkinsfile.slim
+    // runs. The profile must be exactly DEFAULT:SHA1:PQ, and the OpenSSL back-end that git
+    // over HTTPS and curl read must offer X25519MLKEM768 first.
+    new Expectation('crypto-policy-default-sha1-pq', 'cat', '/etc/crypto-policies/state/current', /(?m)^DEFAULT:SHA1:PQ$/),
+    new Expectation('crypto-policy-openssl-offers-mlkem', 'grep', '-o "^Groups = [*?]*X25519MLKEM768:" /etc/crypto-policies/back-ends/opensslcnf.config', 'X25519MLKEM768:'),
     new Expectation('iq-process', 'test', '-d /proc/1 -a "$(cat /proc/1/comm)" = java | echo $?', '0'),
     new Expectation('application-port', 'curl', '-s --fail --connect-timeout 120 http://localhost:8070/ | echo $?', '0'),
     new Expectation('admin-port', 'curl', '-s --fail --connect-timeout 120 http://localhost:8071/ | echo $?', '0'),
