@@ -29,7 +29,9 @@ properties([
         defaultValue: 'insight/insight-brain/aggregate-release',
         description: 'Job path to read artifacts from'),
     booleanParam(name: 'skipMarkAsLatest', defaultValue: false,
-        description: 'Skip committing the Dockerfile.rh ARG default bump back to main and skip pushing the :latest tag to quay.io (use for patch/hotfix releases of older versions)')
+        description: 'Skip committing the Dockerfile.rh ARG default bump back to main and skip pushing the :latest tag to quay.io (use for patch/hotfix releases of older versions)'),
+    string(name: 'preflightVersion', defaultValue: '', trim: true,
+        description: 'Optional. The preflight release to submit with, like 1.23.0: Release IQ Server passes the one the release candidate was checked with. Empty: the latest stable release.')
   ]),
 ])
 
@@ -39,11 +41,24 @@ node('ubuntu-zion') {
       env.IQ_SERVER_VERSION = getVersionFromBuildName(env.releaseBuild_NAME)
       env.IQ_SERVER_CHECKSUM = readBuildArtifact(params.sourceJob, env.releaseBuild_NUMBER, "artifacts/nexus-iq-server-${env.IQ_SERVER_VERSION}-linux-x86_64.tgz.sha256").trim()
       env.IQ_RELEASE = env.IQ_SERVER_VERSION.split("-")[0]
-      // releases/latest skips pre-releases: Red Hat's certification API rejects results from preflight release
-      // candidates (for example 1.23.0-rc1), so the newest tag is not always a version it accepts.
-      env.PF_VERSION = sh( returnStdout: true, script:
-          "curl -s -L -H 'Accept: application/vnd.github+json' https://api.github.com/repos/redhat-openshift-ecosystem/openshift-preflight/releases/latest | jq -r .tag_name"
-          ).trim()
+      // The version the release candidate was checked with (CLM-60659), else the latest stable one. releases/latest
+      // skips pre-releases: Red Hat's certification API rejects results from preflight release candidates (for
+      // example 1.23.0-rc1), so the newest tag is not always a version it accepts. Only X.Y.Z is used either way.
+      if (params.preflightVersion ==~ /^\d+\.\d+\.\d+$/) {
+        env.PF_VERSION = params.preflightVersion
+      }
+      else {
+        if (params.preflightVersion) {
+          echo "Ignoring preflightVersion '${params.preflightVersion}': not a stable release like 1.23.0."
+        }
+        env.PF_VERSION = sh( returnStdout: true, script:
+            "curl -s -L -H 'Accept: application/vnd.github+json' https://api.github.com/repos/redhat-openshift-ecosystem/openshift-preflight/releases/latest | jq -r .tag_name"
+            ).trim()
+      }
+      if (!(env.PF_VERSION ==~ /^\d+\.\d+\.\d+$/)) {
+        error "No stable preflight release to submit with (got '${env.PF_VERSION}')."
+      }
+      echo "Submitting with preflight ${env.PF_VERSION}."
 
       deleteDir()
 
