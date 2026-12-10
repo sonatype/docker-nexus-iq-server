@@ -114,10 +114,11 @@ file:
     linked-to: /bin/false
 
   # --- crypto policy (CLM-75307) ----------------------------------------------
-  # The Dockerfile sets DEFAULT:SHA1:PQ. The state file records the profile; the OpenSSL
-  # back-end is what git over HTTPS and curl actually read, so check that it offers the
-  # hybrid post-quantum group. Dropping the PQ module loses it while DEFAULT:SHA1 still
-  # matches, so the state check pins the whole profile string.
+  # The Dockerfile sets DEFAULT:SHA1:PQ. The state check pins the whole profile string,
+  # because "DEFAULT:SHA1" alone would still match with the PQ module dropped. The OpenSSL
+  # back-end is what git over HTTPS and curl read: the hybrid post-quantum group must be
+  # the first group it offers. Applying a sub-policy writes it as a regular file; plain
+  # DEFAULT leaves a symlink into /usr/share/crypto-policies, so `filetype` catches that.
   /etc/crypto-policies/state/current:
     title: crypto-policy-default-sha1-pq
     exists: true
@@ -127,8 +128,9 @@ file:
   /etc/crypto-policies/back-ends/opensslcnf.config:
     title: crypto-policy-openssl-offers-mlkem
     exists: true
+    filetype: file
     contains:
-      - "/^Groups = .*X25519MLKEM768/"
+      - '/^Groups = \*\?X25519MLKEM768:/'
 
 command:
   # Greps the binary rather than running `ssh -V`, which exits "No user exists for uid X"
