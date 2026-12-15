@@ -18,12 +18,12 @@
 FROM sonatype.repo.sonatype.app/docker-all/ubi9/ubi-minimal:9.6@sha256:34880b64c07f28f64d95737f82f891516de9a3b43583f39970f7bf8e4cfa48b7 AS builder
 ARG TEMP="/tmp/work"
 # Build parameters
-ARG IQ_SERVER_VERSION=1.210.0-04
+ARG IQ_SERVER_VERSION=1.210.1-01
 # Where the server bundle is downloaded from. The release candidate validation builds from
 # https://download-staging.sonatype.com/clm/server before the bundle is released.
 ARG IQ_SERVER_DOWNLOAD_URL=https://download.sonatype.com/clm/server
-ARG IQ_SERVER_SHA256_AARCH=47ec4de4b4775431f61104c83c0a7e844a2fb3b78fbd2569777ac34e7fe02783
-ARG IQ_SERVER_SHA256_X86_64=e7896437c73c45a4531c7ee2bae7047de3ce1a090a39588f9394c574a7d5717b
+ARG IQ_SERVER_SHA256_AARCH=2936a4a017317e0ccd5a0eab134c16f646f1fa3eeebdee8607170a93feb7a1b2
+ARG IQ_SERVER_SHA256_X86_64=6419b4aeb9821633e6c1c0598b2b6e95e4a350f1c1ea564af4a71750541dddaf
 ARG SONATYPE_WORK="/sonatype-work"
 
 # hadolint ignore=DL3041,DL3040
@@ -110,7 +110,7 @@ RUN ./configure \
 # hadolint ignore=DL3026
 FROM sonatype.repo.sonatype.app/docker-all/ubi9/ubi-minimal:9.6@sha256:34880b64c07f28f64d95737f82f891516de9a3b43583f39970f7bf8e4cfa48b7
 
-ARG IQ_SERVER_VERSION=1.210.0-04
+ARG IQ_SERVER_VERSION=1.210.1-01
 ARG IQ_HOME="/opt/sonatype/nexus-iq-server"
 ARG SONATYPE_WORK="/sonatype-work"
 ARG CONFIG_HOME="/etc/nexus-iq-server"
@@ -123,7 +123,7 @@ LABEL name="Nexus IQ Server image" \
   maintainer="Sonatype <support@sonatype.com>" \
   vendor=Sonatype \
   version="${IQ_SERVER_VERSION}" \
-  release="1.210.0" \
+  release="1.210.1" \
   url="https://www.sonatype.com" \
   summary="The Nexus IQ Server" \
   description="Nexus IQ Server is a policy engine powered by precise intelligence on open source components. \
