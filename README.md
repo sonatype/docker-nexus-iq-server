@@ -221,6 +221,7 @@ The following optional variables can be used when building the image:
 - IQ_SERVER_DOWNLOAD_URL: Base URL the IQ Server archive is downloaded from, without a trailing slash (default `https://download.sonatype.com/clm/server`). An archive from another location needs the matching checksum.
 - IQ_SERVER_SHA256_X86_64 and IQ_SERVER_SHA256_AARCH: Hashes the downloaded IQ Server archive must match, or the build fails (`Dockerfile` and `Dockerfile.slim`). Required if `IQ_SERVER_VERSION` is provided.
 - IQ_SERVER_SHA256: The same check for `Dockerfile.rh` and `Dockerfile.alpine`, which fetch a single x86_64 archive.
+- IQ_RELEASE: The IQ Server release (`X.Y.Z`, without the build number) in the image's `release` label. Defaults to the latest release in `Dockerfile`, `Dockerfile.slim` and `Dockerfile.alpine`; required for `Dockerfile.rh`.
 - SONATYPE_WORK: Path to Nexus IQ Server working directory where variable data is stored
 - LOGS_HOME: Path to Nexus IQ Server directory where logs are stored
 - GID: GID of the user group used when running the image
