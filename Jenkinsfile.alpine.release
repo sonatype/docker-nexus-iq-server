@@ -80,7 +80,7 @@ dockerizedBuildPipeline(
 
 void updateIQServerVersionAndChecksum(String version, String checksum) {
   def dockerFile = readFile(file: 'Dockerfile.alpine')
-  def metaShortVersionRegex = /(release=")(\d\.\d{1,3}\.\d)(" \\)/
+  def metaShortVersionRegex = /(ARG IQ_RELEASE=)(\d+\.\d+\.\d+)()/
   def versionRegex = /(ARG IQ_SERVER_VERSION=)(\d\.\d{1,3}\.\d\-\d{2})/
   def shaRegex = /(ARG IQ_SERVER_SHA256=)([A-Fa-f0-9]{64})/
   dockerFile = dockerFile.replaceAll(metaShortVersionRegex,
