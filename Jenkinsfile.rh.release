@@ -40,7 +40,6 @@ node('ubuntu-zion') {
     stage('Preparation') {
       env.IQ_SERVER_VERSION = getVersionFromBuildName(env.releaseBuild_NAME)
       env.IQ_SERVER_CHECKSUM = readBuildArtifact(params.sourceJob, env.releaseBuild_NUMBER, "artifacts/nexus-iq-server-${env.IQ_SERVER_VERSION}-linux-x86_64.tgz.sha256").trim()
-      env.IQ_RELEASE = env.IQ_SERVER_VERSION.split("-")[0]
       // The version the release candidate was checked with (CLM-60659), else the latest stable one. releases/latest
       // skips pre-releases: Red Hat's certification API rejects results from preflight release candidates (for
       // example 1.23.0-rc1), so the newest tag is not always a version it accepts. Only X.Y.Z is used either way.
@@ -90,7 +89,7 @@ node('ubuntu-zion') {
             variable: 'API_TOKEN')
       ]) {
         withSonatypeDockerRegistry() {
-          sh 'PATH="$PATH:." SKIP_LATEST=$skipMarkAsLatest VERSION=$IQ_SERVER_VERSION CHECKSUM=$IQ_SERVER_CHECKSUM RELEASE=$IQ_RELEASE TAG=$tag ./build_and_push_rh_image.sh'
+          sh 'PATH="$PATH:." SKIP_LATEST=$skipMarkAsLatest VERSION=$IQ_SERVER_VERSION CHECKSUM=$IQ_SERVER_CHECKSUM TAG=$tag ./build_and_push_rh_image.sh'
         }
       }
     }

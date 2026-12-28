@@ -103,7 +103,6 @@ RUN ./configure \
 FROM sonatype.repo.sonatype.app/docker-all/ubi9/ubi-minimal:9.7@sha256:907b68736aa798b2d38255b7aa070b2a70acb90803864a40f05d0ec47556ddd0
 
 ARG IQ_SERVER_VERSION=1.210.1-01
-ARG IQ_RELEASE
 ARG IQ_HOME="/opt/sonatype/nexus-iq-server"
 ARG SONATYPE_WORK="/sonatype-work"
 ARG CONFIG_HOME="/etc/nexus-iq-server"
@@ -112,11 +111,12 @@ ARG GID=1000
 ARG UID=1000
 ARG TIMEOUT=600
 
+# release: IQ_SERVER_VERSION without its build number (1.211.0 for 1.211.0-03), so the label always matches it.
 LABEL name="Nexus IQ Server image" \
   maintainer="Sonatype <support@sonatype.com>" \
   vendor=Sonatype \
   version="${IQ_SERVER_VERSION}" \
-  release="${IQ_RELEASE}" \
+  release="${IQ_SERVER_VERSION%-*}" \
   url="https://www.sonatype.com" \
   summary="The Nexus IQ Server" \
   description="Nexus IQ Server is a policy engine powered by precise intelligence on open source components. \
