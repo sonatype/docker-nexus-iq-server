@@ -228,14 +228,19 @@ pipeline {
                 // runEvaluation() supplies the container scanner licence and the Docker
                 // Hub + sonatype.repo credentials, and passes the stage into the closure.
                 // unstableBuildOnScanningWarnings: false is deliberate (CLM-44294).
+                // Java reachability runs over the server jar copied out of the image (see
+                // image-reachability.groovy); a failed analysis fails the evaluation.
                 String iqStage = env.BRANCH_NAME == deployBranch ? 'build' : 'develop'
                 String iqApplication = variants[env.IMAGE].iqApplication
                 String scanTarget = imageTag(env.IMAGE)
+                def imageReachability = load 'image-reachability.groovy'
+                imageReachability.copyServerJar(scanTarget)
                 vulnerabilityScan({ String theStage ->
                   nexusPolicyEvaluation(
                       iqApplication: iqApplication,
                       iqScanPatterns: [[scanPattern: "container:${scanTarget}"]],
                       iqStage: theStage,
+                      reachability: imageReachability.javaReachability(),
                       unstableBuildOnScanningWarnings: false)
                 }, iqStage)
               }

@@ -61,10 +61,14 @@ dockerizedBuildPipeline(
       currentBuild.displayName = "#${currentBuild.id} ${imageName}-${env.VERSION}"
     },
     vulnerabilityScan: {
+      // Java reachability over the server jar copied out of the image (image-reachability.groovy).
+      def imageReachability = load 'image-reachability.groovy'
+      imageReachability.copyServerJar(env.DOCKER_IMAGE_ID)
       nexusPolicyEvaluation(
           iqApplication: 'docker-nexus-iq-server-alpine',
           iqScanPatterns: [[scanPattern: "container:${env.DOCKER_IMAGE_ID}"]],
           iqStage: 'release',
+          reachability: imageReachability.javaReachability(),
           unstableBuildOnScanningWarnings: false)
     },
     deploy: {
