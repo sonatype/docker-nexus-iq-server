@@ -217,7 +217,7 @@ To build a docker image from the Dockerfile you can use this command:
 
 The following optional variables can be used when building the image:
 
-- IQ_SERVER_VERSION: Version of Nexus IQ Server
+- IQ_SERVER_VERSION: Version of Nexus IQ Server. The image's `release` label is this version without its build number.
 - IQ_SERVER_DOWNLOAD_URL: Base URL the IQ Server archive is downloaded from, without a trailing slash (default `https://download.sonatype.com/clm/server`). An archive from another location needs the matching checksum.
 - IQ_SERVER_SHA256_X86_64 and IQ_SERVER_SHA256_AARCH: Hashes the downloaded IQ Server archive must match, or the build fails (`Dockerfile` and `Dockerfile.slim`). Required if `IQ_SERVER_VERSION` is provided.
 - IQ_SERVER_SHA256: The same check for `Dockerfile.rh` and `Dockerfile.alpine`, which fetch a single x86_64 archive.

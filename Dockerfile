@@ -119,11 +119,12 @@ ARG GID=1000
 ARG UID=1000
 ARG TIMEOUT=600
 
+# release: IQ_SERVER_VERSION without its build number (1.211.0 for 1.211.0-03), so the label always matches it.
 LABEL name="Nexus IQ Server image" \
   maintainer="Sonatype <support@sonatype.com>" \
   vendor=Sonatype \
   version="${IQ_SERVER_VERSION}" \
-  release="1.210.1" \
+  release="${IQ_SERVER_VERSION%-*}" \
   url="https://www.sonatype.com" \
   summary="The Nexus IQ Server" \
   description="Nexus IQ Server is a policy engine powered by precise intelligence on open source components. \
