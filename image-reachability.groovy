@@ -44,15 +44,20 @@ String serverJarsPath() {
   return '/opt/sonatype/nexus-iq-server/jars'
 }
 
+/** The server jar's file name, so another jar in serverJarsPath() is neither analysed nor an error. */
+String serverJarName() {
+  return 'insight-brain-service-*-server.jar'
+}
+
 /**
- * The nexusPolicyEvaluation reachability argument: every jar under jarDir(), with the main classes in
- * com.sonatype.insight as the entry points.
+ * The nexusPolicyEvaluation reachability argument: the jar in jarDir(), with the main classes in com.sonatype.insight
+ * as the entry points.
  */
 Map javaReachability() {
   return [
       javaAnalysis: [
           enable            : true,
-          includes          : [[pattern: jarDir() + '/**/*.jar']],
+          includes          : [[pattern: jarDir() + '/*.jar']],
           entrypointStrategy: 'JAVA_MAIN',
           namespaces        : [[namespace: 'com.sonatype.insight']]
       ]
@@ -60,26 +65,28 @@ Map javaReachability() {
 }
 
 /**
- * Replace jarDir() with the server jar of the local image, without running it. Fails unless it holds exactly one jar.
- * Inside withSonatypeDockerRegistry(), as every docker call here is.
+ * Replace jarDir() with the server jar of the local image, without running it. Fails unless exactly one jar in
+ * serverJarsPath() matches serverJarName(). Inside withSonatypeDockerRegistry(), as every docker call here is.
  */
 void copyServerJar(String image) {
   String dir = jarDir()
   withSonatypeDockerRegistry() {
     sh """
       set -e
-      rm -rf ${dir} && mkdir -p ${dir}
+      rm -rf ${dir} && mkdir -p ${dir}/image
       cid=\$(docker create '${image}')
       trap 'docker rm "\$cid" > /dev/null' EXIT
-      docker cp "\$cid:${serverJarsPath()}" ${dir}/
+      docker cp "\$cid:${serverJarsPath()}" ${dir}/image/
     """
   }
-  String jars = sh(returnStdout: true, script: "find ${dir} -name '*.jar' -type f").trim()
+  String jars = sh(returnStdout: true, script: "find ${dir}/image -type f -name '${serverJarName()}'").trim()
   List found = jars ? jars.readLines() : []
   if (found.size() != 1) {
-    error "Expected one jar in ${image}:${serverJarsPath()} for the reachability analysis, found ${found.size()}: ${found}"
+    error "Expected one ${serverJarName()} in ${image}:${serverJarsPath()} for the reachability analysis, " +
+        "found ${found.size()}: ${found}"
   }
-  echo "Java reachability analyses ${found[0]}"
+  sh "mv '${found[0]}' ${dir}/ && rm -rf ${dir}/image"
+  echo "Java reachability analyses ${image}:${serverJarsPath()} (${found[0].tokenize('/').last()})"
 }
 
 return this
